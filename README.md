@@ -1,3 +1,6 @@
+<img width="1496" height="811" alt="Screenshot 2026-05-15 at 5 18 03 PM" src="https://github.com/user-attachments/assets/6dd2748b-55e1-400f-bf75-c4d7cd02f39c" />
+
+
 # rankingviz_grounded_v2
 
 Companion repo for the **grounded ranking-explainability** investigation. Two browser apps and a small LLM bridge that turn a ranking-model trace into merchant-friendly explanations.
