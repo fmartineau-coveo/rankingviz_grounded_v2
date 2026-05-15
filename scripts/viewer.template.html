@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rankings Viewer</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --fg: #1a1a1a;
+    --muted: #666;
+    --border: #e0e0e0;
+    --accent: #2563eb;
+    --header-bg: #f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    color: var(--fg);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+  .toolbar {
+    flex: 0 0 auto;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+  .toolbar label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .toolbar select, .toolbar input {
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 13px;
+    background: white;
+  }
+  .toolbar input { min-width: 180px; }
+  .counter {
+    margin-left: auto;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .table-wrap {
+    flex: 1 1 auto;
+    overflow: auto;
+    padding: 0 16px 16px;
+  }
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    background: white;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px;
+    text-align: left;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+  thead th:hover { background: #e5e7eb; }
+  thead th.sorted-asc::after { content: " \25B2"; color: var(--accent); }
+  thead th.sorted-desc::after { content: " \25BC"; color: var(--accent); }
+  tbody td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+  }
+  tbody tr:hover td { background: #f9fafb; }
+  td.rank {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    min-width: 48px;
+  }
+  td.thumb img {
+    display: block;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: #f0f0f0;
+  }
+  td.item {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  td.plp a {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 12px;
+  }
+  td.plp a:hover { text-decoration: underline; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    background: #e5e7eb;
+    color: #374151;
+  }
+  .badge.lpo { background: #dbeafe; color: #1e40af; }
+  .badge.baseline { background: #fef3c7; color: #92400e; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <label>PLP <select id="filter-plp"><option value="">All</option></select></label>
+  <label>Source <select id="filter-src"><option value="">All</option></select></label>
+  <label>Item <input id="filter-item" type="search" placeholder="search code..."></label>
+  <span class="counter" id="counter"></span>
+</div>
+<div class="table-wrap">
+  <table id="t">
+    <thead>
+      <tr>
+        <th data-col="IMAGE_URL" data-type="none">Img</th>
+        <th data-col="Item" data-type="str">Item</th>
+        <th data-col="Baseline" data-type="num" title="Baseline">Base</th>
+        <th data-col="Popularity+Trendiness+Engagement" data-type="num" title="Popularity+Trendiness+Engagement">P+T+E</th>
+        <th data-col="Popularity+Trendiness" data-type="num" title="Popularity+Trendiness">P+T</th>
+        <th data-col="Popularity+Engagement" data-type="num" title="Popularity+Engagement">P+E</th>
+        <th data-col="Trendiness+Engagement" data-type="num" title="Trendiness+Engagement">T+E</th>
+        <th data-col="Popularity" data-type="num" title="Popularity">P</th>
+        <th data-col="Trendiness" data-type="num" title="Trendiness">T</th>
+        <th data-col="Engagement" data-type="num" title="Engagement">E</th>
+        <th data-col="PLP" data-type="str">PLP</th>
+        <th data-col="Top100From" data-type="str">Source</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+<script>
+const DATA = __DATA__;
+
+const RANK_COLS = ["Baseline","Popularity+Trendiness+Engagement","Popularity+Trendiness","Popularity+Engagement","Trendiness+Engagement","Popularity","Trendiness","Engagement"];
+
+const N = Object.keys(DATA.Item).length;
+const ROWS = [];
+for (let i = 0; i < N; i++) {
+  const r = {};
+  for (const k of Object.keys(DATA)) r[k] = DATA[k][i];
+  ROWS.push(r);
+}
+
+// Global rank min/max across all 8 strategies for a unified color scale
+let RANK_MIN = Infinity, RANK_MAX = -Infinity;
+for (const r of ROWS) {
+  for (const c of RANK_COLS) {
+    const v = r[c];
+    if (v < RANK_MIN) RANK_MIN = v;
+    if (v > RANK_MAX) RANK_MAX = v;
+  }
+}
+
+// Log scale: rank distribution is heavy-tailed (median ~60, max ~19000)
+// so a linear scale collapses 90% of cells onto the green end.
+const LOG_MIN = Math.log(RANK_MIN);
+const LOG_MAX = Math.log(RANK_MAX);
+function rankColor(v) {
+  const t = (Math.log(v) - LOG_MIN) / Math.max(1e-9, LOG_MAX - LOG_MIN);
+  const hue = 120 * (1 - t);
+  return `hsl(${hue.toFixed(0)}, 70%, 82%)`;
+}
+
+// Populate filter dropdowns
+function unique(col) {
+  return [...new Set(ROWS.map(r => r[col]))].sort();
+}
+const plpSel = document.getElementById("filter-plp");
+const srcSel = document.getElementById("filter-src");
+for (const v of unique("PLP")) {
+  const o = document.createElement("option");
+  o.value = v; o.textContent = v;
+  plpSel.appendChild(o);
+}
+for (const v of unique("Top100From")) {
+  const o = document.createElement("option");
+  o.value = v; o.textContent = v;
+  srcSel.appendChild(o);
+}
+
+// Render once
+const tbody = document.getElementById("tbody");
+const frag = document.createDocumentFragment();
+const rowEls = [];
+for (const r of ROWS) {
+  const tr = document.createElement("tr");
+
+  const tdImg = document.createElement("td");
+  tdImg.className = "thumb";
+  const img = document.createElement("img");
+  img.src = r.IMAGE_URL;
+  img.loading = "lazy";
+  img.alt = r.Item;
+  img.referrerPolicy = "no-referrer";
+  tdImg.appendChild(img);
+  tr.appendChild(tdImg);
+
+  const tdItem = document.createElement("td");
+  tdItem.className = "item";
+  tdItem.textContent = r.Item;
+  tr.appendChild(tdItem);
+
+  for (const c of RANK_COLS) {
+    const td = document.createElement("td");
+    td.className = "rank";
+    td.textContent = r[c];
+    td.style.background = rankColor(r[c]);
+    tr.appendChild(td);
+  }
+
+  const tdPlp = document.createElement("td");
+  tdPlp.className = "plp";
+  const a = document.createElement("a");
+  a.href = r.PLP; a.target = "_blank"; a.rel = "noopener";
+  a.textContent = r.PLP.replace(/^https?:\/\/[^/]+/, "");
+  tdPlp.appendChild(a);
+  tr.appendChild(tdPlp);
+
+  const tdSrc = document.createElement("td");
+  const span = document.createElement("span");
+  span.className = "badge " + r.Top100From.toLowerCase();
+  span.textContent = r.Top100From;
+  tdSrc.appendChild(span);
+  tr.appendChild(tdSrc);
+
+  rowEls.push({tr, data: r});
+  frag.appendChild(tr);
+}
+tbody.appendChild(frag);
+
+// Filtering
+const counter = document.getElementById("counter");
+const itemInput = document.getElementById("filter-item");
+
+function applyFilters() {
+  const plp = plpSel.value;
+  const src = srcSel.value;
+  const q = itemInput.value.trim().toLowerCase();
+  let visible = 0;
+  for (const {tr, data} of rowEls) {
+    const ok = (!plp || data.PLP === plp)
+      && (!src || data.Top100From === src)
+      && (!q || data.Item.toLowerCase().includes(q));
+    tr.style.display = ok ? "" : "none";
+    if (ok) visible++;
+  }
+  counter.textContent = `Showing ${visible.toLocaleString()} of ${N.toLocaleString()} rows`;
+}
+
+plpSel.addEventListener("change", applyFilters);
+srcSel.addEventListener("change", applyFilters);
+itemInput.addEventListener("input", applyFilters);
+
+// Sorting
+let sortCol = "Baseline";
+let sortDir = 1;
+function applySort() {
+  const ths = document.querySelectorAll("thead th");
+  ths.forEach(th => th.classList.remove("sorted-asc","sorted-desc"));
+  const th = document.querySelector(`thead th[data-col="${sortCol}"]`);
+  if (th) th.classList.add(sortDir === 1 ? "sorted-asc" : "sorted-desc");
+
+  const type = th ? th.dataset.type : "str";
+  rowEls.sort((a, b) => {
+    const va = a.data[sortCol], vb = b.data[sortCol];
+    if (type === "num") return (va - vb) * sortDir;
+    return String(va).localeCompare(String(vb)) * sortDir;
+  });
+  const f = document.createDocumentFragment();
+  for (const {tr} of rowEls) f.appendChild(tr);
+  tbody.appendChild(f);
+}
+
+document.querySelectorAll("thead th").forEach(th => {
+  if (th.dataset.type === "none") return;
+  th.addEventListener("click", () => {
+    const col = th.dataset.col;
+    if (col === sortCol) sortDir = -sortDir;
+    else { sortCol = col; sortDir = 1; }
+    applySort();
+  });
+});
+
+applySort();
+applyFilters();
+</script>
+</body>
+</html>

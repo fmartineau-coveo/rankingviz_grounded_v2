@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Model Scorecard</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card-bg: #ffffff;
+    --fg: #0f172a;
+    --muted: #64748b;
+    --border: #e5e7eb;
+    --border-soft: #eef0f3;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --accent-border: #bfdbfe;
+    --pill-pop: #2563eb;
+    --pill-pop-bg: #eff6ff;
+    --pill-tre: #7c3aed;
+    --pill-tre-bg: #f5f3ff;
+    --pill-eng: #0d9488;
+    --pill-eng-bg: #ecfeff;
+    --rank-bg: #0f172a;
+    --rank-fg: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--fg);
+    background: var(--bg);
+  }
+  .topbar {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .topbar select {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    font-size: 13px;
+    min-width: 280px;
+  }
+  .layout {
+    max-width: 1400px;
+    margin: 24px auto;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+  }
+  @media (max-width: 1000px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .card + .card { margin-top: 20px; }
+
+  /* Header card */
+  .header-card {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .header-img {
+    width: 96px; height: 96px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #f1f5f9;
+  }
+  .header-meta { min-width: 0; }
+  .ctx-line {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .ctx-line a { color: inherit; text-decoration: none; }
+  .ctx-line a:hover { text-decoration: underline; }
+  .product-name {
+    font-family: "Iowan Old Style", "Georgia", "Times New Roman", serif;
+    font-size: 28px;
+    font-weight: 500;
+    margin: 0 0 14px 0;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+  .rank-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .rank-badge {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    background: var(--rank-bg);
+    color: var(--rank-fg);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+    border: 2px solid #1e293b;
+  }
+  .rank-badge .hash { opacity: 0.7; font-size: 14px; }
+  .rank-badge .num { font-size: 22px; font-weight: 600; }
+  .rank-badge .denom { opacity: 0.55; font-size: 13px; }
+  .rank-context { color: var(--muted); font-size: 13px; }
+  .pos-line {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pos-line strong { color: var(--fg); font-variant-numeric: tabular-nums; }
+
+  /* Top driver banner */
+  .driver {
+    margin-top: 20px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 14px;
+  }
+  .driver-icon {
+    flex: 0 0 auto;
+    width: 22px; height: 22px;
+    color: var(--accent);
+  }
+  .driver strong { font-weight: 600; }
+
+  /* Section heads */
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 28px 0 12px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .section-head .sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Factor cards */
+  .factor-list {
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    /* No overflow:hidden — it would clip the pill tooltip. */
+  }
+  .factor-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 24px;
+    padding: 16px 18px;
+    align-items: center;
+  }
+  .factor-row:hover, .factor-row:focus-within { z-index: 5; }
+  .factor-row + .factor-row {
+    border-top: 1px solid var(--border-soft);
+  }
+  .factor-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: help;
+  }
+  .pill-tooltip {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 8px);
+    z-index: 50;
+    width: 320px;
+    padding: 12px 14px;
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.5;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .pill-tooltip::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 16px;
+    border: 6px solid transparent;
+    border-bottom-color: #0f172a;
+  }
+  .pill-tooltip strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #ffffff;
+  }
+  .factor-pill:hover .pill-tooltip,
+  .factor-pill:focus-within .pill-tooltip {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .factor-pill .letter {
+    width: 22px; height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .factor-pill.pop { background: var(--pill-pop-bg); color: var(--pill-pop); }
+  .factor-pill.pop .letter { background: var(--pill-pop); }
+  .factor-pill.tre { background: var(--pill-tre-bg); color: var(--pill-tre); }
+  .factor-pill.tre .letter { background: var(--pill-tre); }
+  .factor-pill.eng { background: var(--pill-eng-bg); color: var(--pill-eng); }
+  .factor-pill.eng .letter { background: var(--pill-eng); }
+  .factor-arrow {
+    margin-left: 6px;
+    font-size: 14px;
+    opacity: 0.6;
+  }
+  .factor-pill.drag .factor-arrow { transform: rotate(90deg); color: #b91c1c; opacity: 0.8; }
+  .factor-pill.lift .factor-arrow { transform: rotate(-45deg); color: var(--accent); opacity: 0.8; }
+  .factor-body .label {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+  .factor-body .label.drag { color: #b91c1c; }
+  .factor-body .label.lift { color: #15803d; }
+  .factor-body .label.muted { color: var(--muted); font-weight: 500; }
+  .factor-body .desc {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Rules card */
+  .rules-card {
+    border-style: dashed;
+    background: #fafbfc;
+  }
+
+  /* Legend */
+  .legend {
+    margin-top: 16px;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: #fafbfc;
+    font-size: 13px;
+  }
+  .legend > summary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--muted);
+    user-select: none;
+  }
+  .legend > summary:hover { color: var(--fg); }
+  .legend[open] > summary { border-bottom: 1px solid var(--border-soft); }
+  .legend-body {
+    padding: 14px 16px 16px;
+    color: var(--fg);
+  }
+  .legend-body p { margin: 0 0 10px; }
+  .legend-body ul { margin: 0 0 12px; padding-left: 20px; }
+  .legend-body li { margin-bottom: 4px; }
+  .legend-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+  }
+  .legend-table td {
+    padding: 6px 8px;
+    border-top: 1px solid var(--border-soft);
+    vertical-align: top;
+    font-size: 13px;
+  }
+  .legend-table td:first-child { white-space: nowrap; }
+  .legend-table td:nth-child(2) {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .legend-table td:last-child { color: var(--muted); }
+  .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 999px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .dot-clear { background: #15803d; }
+  .dot-mild  { background: #84cc16; }
+  .dot-min   { background: #cbd5e1; }
+  .dot-none  { background: #e5e7eb; border: 1px solid #cbd5e1; }
+  .legend-foot {
+    margin-top: 10px !important;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  /* Sidebar */
+  .summary-block {
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .summary-block .heading {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .summary-block .value {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .summary-block .value.muted { color: var(--muted); font-weight: 400; }
+  .summary-block .note {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .product-list {
+    margin-top: 10px;
+    max-height: 540px;
+    overflow-y: auto;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+  }
+  .product-row {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .product-row:last-child { border-bottom: none; }
+  .product-row:hover { background: #f8fafc; }
+  .product-row.active {
+    background: var(--rank-bg);
+    color: white;
+  }
+  .product-row.active .meta { color: rgba(255,255,255,0.7); }
+  .product-row img {
+    width: 44px; height: 44px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #f1f5f9;
+  }
+  .product-row .name {
+    font-size: 12px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .product-row .meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .product-row .rank {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pin-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 4px;
+  }
+  .pin-icon { width: 16px; height: 16px; color: var(--muted); }
+
+  /* === Tabs === */
+  .tabs {
+    display: inline-flex;
+    background: #eef0f3;
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    border: none;
+    background: transparent;
+  }
+  .tab.active {
+    background: white;
+    color: var(--fg);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+  [hidden] { display: none !important; }
+
+  /* === Compare pane === */
+  .compare-wrap {
+    max-width: 1280px;
+    margin: 24px auto;
+    padding: 0 24px;
+  }
+  .compare-intro {
+    margin-bottom: 16px;
+  }
+  .compare-intro .ctx-line { margin-bottom: 6px; }
+  .compare-intro p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 780px;
+  }
+  .submode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .submode .tabs { background: white; border: 1px solid var(--border); }
+  .gen-btn {
+    padding: 10px 18px;
+    border: 1px solid var(--rank-bg);
+    background: var(--rank-bg);
+    color: white;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .gen-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .gen-btn:hover:not(:disabled) { background: #1e293b; }
+
+  .pair-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .pair-grid { grid-template-columns: 1fr; }
+  }
+  .ppcard {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .ppcard.a { background: #eef2ff; border-color: #c7d2fe; }
+  .ppcard.b { background: #f5f3ff; border-color: #ddd6fe; }
+  .ppcard .ppcard-row {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    gap: 14px;
+    align-items: center;
+  }
+  .ppcard img.thumb {
+    width: 80px; height: 80px;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #f1f5f9;
+    display: block;
+  }
+  .ppcard .slot-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .ppcard.a .slot-label { color: #4338ca; }
+  .ppcard.b .slot-label { color: #6d28d9; }
+  .ppcard .pname {
+    font-family: "Iowan Old Style", "Georgia", "Times New Roman", serif;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+  .ppcard .pprice {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .pp-badge {
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: white;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    border: 2px solid transparent;
+  }
+  .ppcard.a .pp-badge { background: #4f46e5; border-color: #3730a3; }
+  .ppcard.b .pp-badge { background: #7c3aed; border-color: #5b21b6; }
+  .pp-badge .hash { opacity: 0.65; font-size: 13px; }
+  .pp-badge .num { font-size: 18px; }
+  .ppcard select {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    font-size: 13px;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+  }
+  .ppcard.trajectory {
+    background: linear-gradient(180deg, #eef2ff 0%, #f5f3ff 100%);
+    border-color: #c7d2fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .traj-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .traj-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .traj-row .pp-badge.bs { background: #4f46e5; border-color: #3730a3; }
+  .traj-row .pp-badge.lp { background: #7c3aed; border-color: #5b21b6; }
+  .traj-arrow {
+    font-size: 22px;
+    color: var(--muted);
+  }
+
+  /* === Narrative card === */
+  .narrative {
+    margin-top: 20px;
+    background: #0b1020;
+    color: #f1f5f9;
+    border-radius: 16px;
+    padding: 28px 32px 24px;
+    box-shadow: 0 10px 30px rgba(11, 16, 32, 0.18);
+  }
+  .narrative-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .narrative-quote {
+    font-family: "Iowan Old Style", "Georgia", serif;
+    font-size: 36px;
+    line-height: 0;
+    color: #a78bfa;
+    user-select: none;
+  }
+  .narrative-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+  .narrative-headline {
+    font-family: "Iowan Old Style", "Georgia", "Times New Roman", serif;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.18;
+    margin: 0 0 18px;
+    color: white;
+  }
+  .narrative-body p {
+    margin: 0 0 14px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #cbd5e1;
+  }
+  .narrative-body p:last-child { margin-bottom: 0; }
+  .narrative-foot {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    color: #64748b;
+    font-size: 12px;
+  }
+  .narrative-foot span + span::before {
+    content: "│";
+    margin-right: 16px;
+    color: #334155;
+  }
+  .narrative.empty .narrative-headline { color: #475569; font-style: italic; }
+  .narrative.error .narrative-headline { color: #fca5a5; }
+  .narrative.loading .narrative-headline::after {
+    content: " …";
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  .retry-btn {
+    background: transparent;
+    color: #fca5a5;
+    border: 1px solid #fca5a5;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-left: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1 id="topbar-title">EXPLAINABILITY</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-pane="scorecard">Scorecard</button>
+    <button class="tab" data-pane="compare">Compare</button>
+  </div>
+  <label style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+    <span style="color: var(--muted); font-size: 12px;">PLP</span>
+    <select id="plp-select"></select>
+  </label>
+</div>
+
+<div id="scorecard-pane" class="layout">
+  <div class="main-col">
+    <div class="card">
+      <div class="header-card">
+        <img class="header-img" id="header-img" alt="">
+        <div class="header-meta">
+          <div class="ctx-line"><a id="plp-link" target="_blank" rel="noopener"></a> <span id="ctx-pipe">|</span> <span id="ctx-extra"></span></div>
+          <h2 class="product-name" id="product-name"></h2>
+          <div class="rank-row">
+            <div class="rank-badge"><span class="hash">#</span><span class="num" id="rank-num"></span><span class="denom" id="rank-denom"></span></div>
+            <span class="rank-context" id="rank-context"></span>
+          </div>
+          <div class="pos-line">Bestsellers baseline <strong>#<span id="pos-baseline"></span></strong> &middot; LPO <strong>#<span id="pos-lpo"></span></strong></div>
+        </div>
+      </div>
+
+      <div class="driver" id="driver">
+        <svg class="driver-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+        <div id="driver-text"></div>
+      </div>
+
+      <div class="section-head">
+        <h2>What the model is doing</h2>
+        <span class="sub">Three factors &middot; chain-walk on this page</span>
+      </div>
+      <div class="factor-list" id="factor-list"></div>
+
+      <details class="legend">
+        <summary>How to read these labels</summary>
+        <div class="legend-body">
+          <p>Each factor's impact is summarised with a <strong>Rank Impact Score</strong> that combines <strong>two things</strong>, not just one:</p>
+          <ul>
+            <li><strong>How many ranks the product moved</strong> when the factor was added.</li>
+            <li><strong>Where it moved.</strong> Movement near rank&nbsp;1 counts much more than the same delta deep in the list. <em>Example:</em> a 4&nbsp;→&nbsp;1 move matters more than a 39&nbsp;→&nbsp;30 move, even though both are positive.</li>
+          </ul>
+          <table class="legend-table">
+            <tr><td><span class="dot dot-clear"></span><strong>Clearly lifts/drags</strong></td><td>RIS &gt; 0.3</td><td>Big movement, usually near the top of the list.</td></tr>
+            <tr><td><span class="dot dot-mild"></span><strong>Mildly lifts/drags</strong></td><td>RIS 0.1 – 0.3</td><td>Real shift — either modest movement near the top, or a larger movement deeper down.</td></tr>
+            <tr><td><span class="dot dot-min"></span><strong>Minimally lifts/drags</strong></td><td>RIS 0 – 0.1</td><td>Small movement, or movement deep in the list where it has little effect on what shoppers see.</td></tr>
+            <tr><td><span class="dot dot-none"></span><strong>No meaningful impact</strong></td><td>RIS = 0</td><td>The factor leaves the rank unchanged.</td></tr>
+          </table>
+          <p class="legend-foot">Sign convention: lift means the factor moved the product <em>up</em> (rank number got smaller). Drag means it moved <em>down</em>.</p>
+        </div>
+      </details>
+
+      <div class="section-head">
+        <h2>Your merchandising rules on this page</h2>
+        <span class="sub">Operator-defined &middot; applied after the model</span>
+      </div>
+      <div class="card rules-card" style="padding: 16px 18px; margin: 0;">
+        <strong>No merchandising rules apply</strong> to <span id="rules-item"></span> on this page. The rank you see comes entirely from the three model factors. To steer it, add a rule for this PLP &mdash; the model will keep running underneath.
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="card">
+      <div class="ctx-line" style="margin-bottom: 12px;">SUMMARY</div>
+      <div class="summary-block">
+        <div class="heading">Top lift for this product</div>
+        <div class="value" id="top-lift-value"></div>
+        <div class="note" id="top-lift-note"></div>
+      </div>
+      <div class="summary-block">
+        <div class="heading">Top drag</div>
+        <div class="value" id="top-drag-value"></div>
+        <div class="note" id="top-drag-note"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pin-row">
+        <div class="ctx-line" style="margin-bottom: 0;">Inspect another product</div>
+        <svg class="pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76V6l-1-1V3h8v2l-1 1v4.76a2 2 0 0 0 .55 1.38L19 14H5l2.45-2.86A2 2 0 0 0 8 9.76"/></svg>
+      </div>
+      <div style="color: var(--muted); font-size: 12px;">Click any product to load its scorecard.</div>
+      <div class="product-list" id="product-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="compare-pane" class="compare-wrap" hidden>
+  <div class="compare-intro">
+    <div class="ctx-line">COMPARE TWO PRODUCTS</div>
+    <p id="compare-blurb">Pick two products from this PLP and the narrative below will explain why one is ranked above the other, led by the factor that matters most for the pair.</p>
+  </div>
+
+  <div class="submode">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="ab">A vs B</button>
+      <button class="tab" data-mode="trajectory">Bestseller → LPO</button>
+    </div>
+    <button class="gen-btn" id="gen-btn">Generate <span aria-hidden="true">✦</span></button>
+  </div>
+
+  <div class="pair-grid">
+    <div class="ppcard a" id="card-a">
+      <div class="ppcard-row">
+        <img class="thumb" id="cmp-a-img" alt="">
+        <div>
+          <div class="slot-label">Product A</div>
+          <div class="pname" id="cmp-a-name"></div>
+          <div class="pprice">€—</div>
+        </div>
+        <div class="pp-badge"><span class="hash">#</span><span class="num" id="cmp-a-rank"></span></div>
+      </div>
+      <select id="cmp-a-select"></select>
+    </div>
+    <div class="ppcard b" id="card-b">
+      <div class="ppcard-row">
+        <img class="thumb" id="cmp-b-img" alt="">
+        <div>
+          <div class="slot-label">Product B</div>
+          <div class="pname" id="cmp-b-name"></div>
+          <div class="pprice">€—</div>
+        </div>
+        <div class="pp-badge"><span class="hash">#</span><span class="num" id="cmp-b-rank"></span></div>
+      </div>
+      <select id="cmp-b-select"></select>
+    </div>
+    <div class="ppcard trajectory" id="card-traj" hidden>
+      <div class="traj-label">Rank movement on this PLP</div>
+      <div class="traj-row">
+        <span class="pp-badge bs"><span class="hash">Bestseller&nbsp;#</span><span class="num" id="traj-bs"></span></span>
+        <span class="traj-arrow">→</span>
+        <span class="pp-badge lp"><span class="hash">LPO&nbsp;#</span><span class="num" id="traj-lpo"></span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="narrative empty" id="narrative">
+    <div class="narrative-top">
+      <div class="narrative-quote">&#8220;</div>
+      <div class="narrative-label" id="narrative-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+        <span id="narrative-label-text">PAIRWISE NARRATIVE</span>
+      </div>
+    </div>
+    <h3 class="narrative-headline" id="narrative-headline">Pick two products and click Generate to see why one outranks the other.</h3>
+    <div class="narrative-body" id="narrative-body"></div>
+    <div class="narrative-foot" id="narrative-foot" hidden>
+      <span id="narrative-foot-source">Generated from rank-with / rank-without data for this pair</span>
+      <span id="narrative-foot-prompt">Prompt v1.4</span>
+      <span>Valid until next model training</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROWS = __DATA__;
+
+// -- RIS, mirroring ris.py exactly (incl. log-ratio change-weight) --
+const LN2 = Math.log(2);
+function ris(rankWithMore, rankWithLess, posHL = 100, chgHL = 100) {
+  if (rankWithMore === rankWithLess) return 0;
+  const dir = Math.sign(rankWithLess - rankWithMore);
+  const rMin = Math.min(rankWithMore, rankWithLess);
+  const posW = Math.exp(-LN2 * (rMin - 1) / posHL);
+  const chgW = 1 - Math.exp(
+    -LN2 * Math.abs(Math.log(rankWithLess / rankWithMore)) / Math.log(chgHL)
+  );
+  return dir * posW * chgW;
+}
+
+// Chain-walk mapping. For each factor: pick rank_with_more_signals (after) and rank_with_less_signals (before).
+const FACTORS = [
+  { key: 'P', name: 'Popularity', cls: 'pop', letter: 'P', moreCol: 'P',   lessCol: 'Base',
+    desc: "Popularity captures the product's overall level of shopper interest based on historical behavior. It reflects how broadly and consistently a product has attracted attention or demand over time, through clicks, carts and purchases." },
+  { key: 'T', name: 'Trendiness', cls: 'tre', letter: 'T', moreCol: 'PT',  lessCol: 'P',
+    desc: "Trendiness captures the product's recent momentum through clicks, carts and purchases. It reflects whether shopper interest around the product is currently increasing, decreasing, or becoming more noticeable." },
+  { key: 'E', name: 'Engagement', cls: 'eng', letter: 'E', moreCol: 'PTE', lessCol: 'PT',
+    desc: "Engagement captures how well a product turns visibility into shopper action. It reflects whether shoppers tend to interact with the product once they see it, through signals like clicks or purchases." },
+];
+
+function risOf(row, f) {
+  return ris(row[f.moreCol], row[f.lessCol]);
+}
+
+// Group by PLP and pre-compute per-PLP per-factor mean RIS (for relative TOP LIFT/DRAG).
+const BY_PLP = {};
+for (const r of ROWS) {
+  (BY_PLP[r.PLP] = BY_PLP[r.PLP] || []).push(r);
+}
+const PLPS = Object.keys(BY_PLP).sort();
+const PLP_FACTOR_MEAN = {};
+for (const plp of PLPS) {
+  const arr = BY_PLP[plp];
+  PLP_FACTOR_MEAN[plp] = {};
+  for (const f of FACTORS) {
+    let sum = 0;
+    for (const r of arr) sum += risOf(r, f);
+    PLP_FACTOR_MEAN[plp][f.key] = sum / arr.length;
+  }
+  // sort once by P+T+E ascending
+  arr.sort((a, b) => a.PTE - b.PTE);
+}
+
+// ---- DOM helpers ----
+const $ = (id) => document.getElementById(id);
+const plpSelect = $('plp-select');
+PLPS.forEach((p, i) => {
+  const o = document.createElement('option');
+  o.value = p;
+  // Use last path segment as a friendlier label
+  const tail = p.replace(/^https?:\/\/[^/]+/, '');
+  o.textContent = `${tail}  (${BY_PLP[p].length} products)`;
+  plpSelect.appendChild(o);
+});
+
+let currentPLP = PLPS[0];
+let currentItem = BY_PLP[currentPLP][0].Item;
+
+// Magnitude thresholds gate WORDING ONLY. Direction is determined by whether
+// the rank changed at all in the chain-walk: equal ranks => "no meaningful impact",
+// otherwise always lift or drag with the actual rank delta.
+function magnitudeLabel(score, less, more) {
+  if (less === more) return { kind: 'none', text: 'No meaningful impact' };
+  const dir = more < less ? 'lifts' : 'drags';
+  const a = Math.abs(score);
+  if (a > 0.3) return { kind: dir, text: `Clearly ${dir} this product` };
+  if (a > 0.1) return { kind: dir, text: `Mildly ${dir} this product` };
+  return { kind: dir, text: `Minimally ${dir} this product` };
+}
+
+function render() {
+  const plpRows = BY_PLP[currentPLP];
+  const row = plpRows.find(r => r.Item === currentItem) || plpRows[0];
+  currentItem = row.Item;
+
+  // Header card
+  $('header-img').src = row.IMAGE_URL;
+  $('header-img').alt = row.Item;
+  $('plp-link').href = row.PLP;
+  $('plp-link').textContent = 'PLP: ' + row.PLP.replace(/^https?:\/\/[^/]+/, '');
+  $('ctx-extra').textContent = `Item ${row.Item}`;
+  $('product-name').textContent = row.Item;
+  $('rank-num').textContent = row.PTE.toLocaleString();
+  $('rank-denom').textContent = ` / ${plpRows.length}`;
+  $('rank-context').textContent = `of ${plpRows.length} candidates on this page`;
+  $('pos-baseline').textContent = row.Base.toLocaleString();
+  $('pos-lpo').textContent = row.PTE.toLocaleString();
+  $('rules-item').textContent = row.Item;
+
+  // Compute the three RIS scores
+  const scores = FACTORS.map(f => ({
+    f,
+    score: risOf(row, f),
+    less: row[f.lessCol],
+    more: row[f.moreCol],
+  }));
+
+  // Top driver: largest |RIS|. "No movement" only when every factor's chain-walk is flat.
+  const topByAbs = [...scores].sort((a, b) => Math.abs(b.score) - Math.abs(a.score))[0];
+  const anyMovement = scores.some(s => s.less !== s.more);
+  if (!anyMovement) {
+    $('driver-text').innerHTML = 'No factor changes this product\'s rank on this page.';
+  } else {
+    const delta = topByAbs.less - topByAbs.more; // positive = lift (gained ranks)
+    const verb = delta > 0 ? 'lifts' : 'drags';
+    const sign = delta > 0 ? '+' : '−';
+    const absDelta = Math.abs(delta).toLocaleString();
+    $('driver-text').innerHTML = `<strong>${topByAbs.f.name} is the biggest driver.</strong> It ${verb} this product ${sign}${absDelta} rank${Math.abs(delta) === 1 ? '' : 's'} (from rank ${topByAbs.less.toLocaleString()} to rank ${topByAbs.more.toLocaleString()}).`;
+  }
+
+  // Factor cards: sorted by |RIS| descending
+  const sorted = [...scores].sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
+  const list = $('factor-list');
+  list.innerHTML = '';
+  for (const s of sorted) {
+    const lbl = magnitudeLabel(s.score, s.less, s.more);
+    const dirCls = lbl.kind === 'lifts' ? 'lift' : (lbl.kind === 'drags' ? 'drag' : '');
+    const labelCls = lbl.kind === 'drags' ? 'drag' : (lbl.kind === 'none' ? 'muted' : 'lift');
+    const arrow = lbl.kind === 'none' ? '' : '<span class="factor-arrow">↗</span>';
+    const delta = s.less - s.more; // positive = gained ranks (lift)
+    const sign = delta > 0 ? '+' : (delta < 0 ? '−' : '');
+    const absDelta = Math.abs(delta).toLocaleString();
+    const rankWord = Math.abs(delta) === 1 ? 'rank' : 'ranks';
+    const desc = lbl.kind === 'none'
+      ? `${s.f.name} leaves this product at rank ${s.less.toLocaleString()}.`
+      : `${s.f.name} moves this product from rank ${s.less.toLocaleString()} to rank ${s.more.toLocaleString()} (${sign}${absDelta} ${rankWord}).`;
+    const row = document.createElement('div');
+    row.className = 'factor-row';
+    row.innerHTML = `
+      <div>
+        <span class="factor-pill ${s.f.cls} ${dirCls}" tabindex="0">
+          <span class="letter">${s.f.letter}</span>
+          <span>${s.f.name}</span>
+          ${arrow}
+          <span class="pill-tooltip"><strong>${s.f.name}</strong>${s.f.desc}</span>
+        </span>
+      </div>
+      <div class="factor-body">
+        <div class="label ${labelCls}">${lbl.text}</div>
+        <div class="desc">${desc}</div>
+      </div>`;
+    list.appendChild(row);
+  }
+
+  // Sidebar SUMMARY: relative impact = score - PLP_FACTOR_MEAN
+  const means = PLP_FACTOR_MEAN[currentPLP];
+  const rel = scores.map(s => ({ ...s, delta: s.score - means[s.f.key] }));
+  const lift = [...rel].sort((a, b) => b.delta - a.delta)[0];
+  const drag = [...rel].sort((a, b) => a.delta - b.delta)[0];
+
+  if (lift.delta > 0.05) {
+    $('top-lift-value').textContent = lift.f.name;
+    $('top-lift-value').classList.remove('muted');
+    $('top-lift-note').textContent = `Lifts this product ${lift.delta > 0 ? 'more' : 'less'} than the page average (Δ ${lift.delta.toFixed(2)}).`;
+    $('top-lift-note').title = `${lift.f.name} lifts this product more than average for this page — it's working harder for this product than for competitors.`;
+  } else {
+    $('top-lift-value').textContent = '—';
+    $('top-lift-value').classList.add('muted');
+    $('top-lift-note').textContent = 'No factor stands out vs competitors on this page.';
+    $('top-lift-note').title = '';
+  }
+
+  if (drag.delta < -0.05) {
+    $('top-drag-value').textContent = drag.f.name;
+    $('top-drag-value').classList.remove('muted');
+    const isPos = drag.score > 0.05;
+    $('top-drag-note').textContent = isPos
+      ? `Helps this product, but lifts competitors more (Δ ${drag.delta.toFixed(2)}).`
+      : `Lifts this product less than the page average (Δ ${drag.delta.toFixed(2)}).`;
+    $('top-drag-note').title = `${drag.f.name} lifts this product less than average for this page — competitors are gaining more from it.`;
+  } else {
+    $('top-drag-value').textContent = '—';
+    $('top-drag-value').classList.add('muted');
+    $('top-drag-note').textContent = 'No meaningful drag vs competitors.';
+    $('top-drag-note').title = '';
+  }
+
+  // Sidebar product list
+  const productList = $('product-list');
+  productList.innerHTML = '';
+  for (const r of plpRows) {
+    const row = document.createElement('div');
+    row.className = 'product-row' + (r.Item === currentItem ? ' active' : '');
+    row.innerHTML = `
+      <img loading="lazy" referrerpolicy="no-referrer" src="${r.IMAGE_URL}">
+      <div class="meta">
+        <div class="name">${r.Item}</div>
+      </div>
+      <div class="rank">#${r.PTE.toLocaleString()}</div>`;
+    row.addEventListener('click', () => {
+      currentItem = r.Item;
+      render();
+    });
+    productList.appendChild(row);
+  }
+  // Scroll the active row into view inside the list
+  const active = productList.querySelector('.product-row.active');
+  if (active) active.scrollIntoView({ block: 'nearest' });
+}
+
+plpSelect.addEventListener('change', () => {
+  currentPLP = plpSelect.value;
+  currentItem = BY_PLP[currentPLP][0].Item;
+  render();
+  resetCompareForPLP();
+});
+
+render();
+
+// =====================================================================
+// COMPARE PANE
+// =====================================================================
+
+const BRIDGE_URL = "http://localhost:8787/explain";
+
+// ---- Top-level tab switching (Scorecard / Compare) ----
+const topTabs = document.querySelectorAll('.topbar .tabs .tab');
+const scorecardPane = $('scorecard-pane');
+const comparePane = $('compare-pane');
+topTabs.forEach(t => t.addEventListener('click', () => {
+  topTabs.forEach(x => x.classList.toggle('active', x === t));
+  const isCompare = t.dataset.pane === 'compare';
+  scorecardPane.hidden = isCompare;
+  comparePane.hidden = !isCompare;
+  $('topbar-title').textContent = isCompare ? 'EXPLAINABILITY · COMPARE' : 'EXPLAINABILITY · SCORECARD';
+}));
+
+// ---- Sub-mode (A vs B / Trajectory) ----
+let compareMode = 'ab'; // 'ab' | 'trajectory'
+const subTabs = comparePane.querySelectorAll('.submode .tabs .tab');
+subTabs.forEach(t => t.addEventListener('click', () => {
+  compareMode = t.dataset.mode;
+  subTabs.forEach(x => x.classList.toggle('active', x === t));
+  applyCompareMode();
+}));
+
+function applyCompareMode() {
+  const isAB = compareMode === 'ab';
+  $('card-b').hidden = !isAB;
+  $('card-traj').hidden = isAB;
+  $('compare-blurb').textContent = isAB
+    ? 'Pick two products from this PLP and the narrative below will explain why one is ranked above the other, led by the factor that matters most for the pair.'
+    : 'Pick a product and the narrative below will explain why it moved from its bestseller-baseline rank to its final LPO rank, factor by factor.';
+  $('narrative-label-text').textContent = isAB ? 'PAIRWISE NARRATIVE' : 'TRAJECTORY NARRATIVE';
+  setNarrativeEmpty();
+  renderCompareCards();
+  updateGenButton();
+}
+
+// ---- Compare state ----
+let cmpA = null;  // Item code
+let cmpB = null;
+function resetCompareForPLP() {
+  const list = BY_PLP[currentPLP];
+  cmpA = list[0]?.Item || null;
+  cmpB = list[1]?.Item || cmpA;
+  populateCompareSelects();
+  renderCompareCards();
+  applyCompareMode();
+  setNarrativeEmpty();
+}
+
+function populateCompareSelects() {
+  const list = BY_PLP[currentPLP];
+  for (const [selId, getCur, setCur] of [
+    ['cmp-a-select', () => cmpA, (v) => { cmpA = v; }],
+    ['cmp-b-select', () => cmpB, (v) => { cmpB = v; }],
+  ]) {
+    const sel = $(selId);
+    sel.innerHTML = '';
+    for (const r of list) {
+      const o = document.createElement('option');
+      o.value = r.Item;
+      o.textContent = `Change to: #${r.PTE} · ${r.Item}`;
+      sel.appendChild(o);
+    }
+    sel.value = getCur();
+    sel.onchange = () => {
+      setCur(sel.value);
+      renderCompareCards();
+      updateGenButton();
+      setNarrativeEmpty();
+    };
+  }
+}
+
+function findRow(item) {
+  return BY_PLP[currentPLP].find(r => r.Item === item);
+}
+
+function renderCompareCards() {
+  const a = findRow(cmpA);
+  if (a) {
+    $('cmp-a-img').src = a.IMAGE_URL;
+    $('cmp-a-name').textContent = a.Item;
+    $('cmp-a-rank').textContent = a.PTE.toLocaleString();
+    $('traj-bs').textContent = a.Base.toLocaleString();
+    $('traj-lpo').textContent = a.PTE.toLocaleString();
+  }
+  const b = findRow(cmpB);
+  if (b) {
+    $('cmp-b-img').src = b.IMAGE_URL;
+    $('cmp-b-name').textContent = b.Item;
+    $('cmp-b-rank').textContent = b.PTE.toLocaleString();
+  }
+  // Keep selects in sync
+  if ($('cmp-a-select').value !== cmpA) $('cmp-a-select').value = cmpA;
+  if ($('cmp-b-select').value !== cmpB) $('cmp-b-select').value = cmpB;
+}
+
+function updateGenButton() {
+  const btn = $('gen-btn');
+  if (compareMode === 'ab') btn.disabled = !cmpA || !cmpB || cmpA === cmpB;
+  else btn.disabled = !cmpA;
+}
+
+// ---- Narrative card states ----
+function setNarrativeEmpty() {
+  const n = $('narrative');
+  n.classList.remove('loading', 'error');
+  n.classList.add('empty');
+  $('narrative-headline').textContent = compareMode === 'ab'
+    ? 'Pick two products and click Generate to see why one outranks the other.'
+    : 'Pick a product and click Generate to see why it moved from bestseller to LPO.';
+  $('narrative-body').innerHTML = '';
+  $('narrative-foot').hidden = true;
+}
+function setNarrativeLoading() {
+  const n = $('narrative');
+  n.classList.remove('empty', 'error');
+  n.classList.add('loading');
+  $('narrative-headline').textContent = 'Thinking';
+  $('narrative-body').innerHTML = '';
+  $('narrative-foot').hidden = true;
+}
+function setNarrativeError(msg) {
+  const n = $('narrative');
+  n.classList.remove('empty', 'loading');
+  n.classList.add('error');
+  $('narrative-headline').textContent = 'Could not generate narrative';
+  $('narrative-body').innerHTML = `<p>${escapeHtml(msg)}</p><p style="color:#94a3b8">Make sure the bridge is running: <code>node /Users/fmartineau/Desktop/codex_bridge.mjs</code></p>`;
+  $('narrative-foot').hidden = true;
+}
+function setNarrativeText(text) {
+  const n = $('narrative');
+  n.classList.remove('empty', 'loading', 'error');
+  // Headline = first sentence (split on period followed by space or end-of-string).
+  const trimmed = (text || '').trim();
+  const m = trimmed.match(/^([^.!?]+[.!?])\s*([\s\S]*)$/);
+  const headline = m ? m[1].trim() : trimmed.split('\n')[0];
+  const rest = m ? m[2].trim() : trimmed.slice(headline.length).trim();
+  $('narrative-headline').textContent = headline;
+  const paras = rest ? rest.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean) : [];
+  $('narrative-body').innerHTML = paras.map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const month = new Date().toLocaleString('en', { month: 'short', year: 'numeric' });
+  $('narrative-foot-prompt').textContent = `Prompt v1.4 · ${month}`;
+  $('narrative-foot-source').textContent = compareMode === 'ab'
+    ? 'Generated from rank-with / rank-without data for this pair'
+    : 'Generated from rank-with / rank-without data for this product';
+  $('narrative-foot').hidden = false;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---- Data block builder (chain-walk, comparative) ----
+function pad(s, w) { s = String(s); return s + ' '.repeat(Math.max(0, w - s.length)); }
+
+function buildDataBlock() {
+  const a = findRow(cmpA);
+  if (compareMode === 'ab') {
+    const b = findRow(cmpB);
+    const W1 = 38, W2 = 22;
+    const lines = [
+      `PLP: ${a.PLP}`,
+      `No merchandising rules currently active on this PLP.`,
+      ``,
+      `${pad('', W1)}${pad('Product A', W2)}Product B`,
+      `${pad('Item', W1)}${pad(a.Item, W2)}${b.Item}`,
+      `${pad('Bestseller baseline rank', W1)}${pad(a.Base, W2)}${b.Base}`,
+      `${pad('Rank after +Popularity', W1)}${pad(a.P, W2)}${b.P}`,
+      `${pad('Rank after +Popularity +Trendiness', W1)}${pad(a.PT, W2)}${b.PT}`,
+      `${pad('Rank after +P +T +Engagement (LPO)', W1)}${pad(a.PTE, W2)}${b.PTE}`,
+    ];
+    return lines.join('\n');
+  } else {
+    const W = 40;
+    const lines = [
+      `PLP: ${a.PLP}`,
+      `Product: ${a.Item}`,
+      `No merchandising rules currently active on this PLP.`,
+      ``,
+      `${pad('Step', W)}Rank`,
+      `${pad('Bestseller baseline', W)}${a.Base}`,
+      `${pad('After +Popularity', W)}${a.P}`,
+      `${pad('After +Popularity +Trendiness', W)}${a.PT}`,
+      `${pad('After +P +T +Engagement (LPO, final)', W)}${a.PTE}`,
+    ];
+    return lines.join('\n');
+  }
+}
+
+// ---- System prompts (chain-walk, v1.4) ----
+const SYSTEM_PROMPT_PAIRWISE = `Your role: You are a ranking analyst at Coveo. Your job is to explain to a merchandiser why Product A is ranked above Product B on a product listing page. The merchandiser's question is: "Which factor created the gap between these two products?"
+
+Your audience is a merchandiser. They do not know how ranking models work. They think in products, positions, and the levers they can pull. You must meet them entirely in their vocabulary.
+
+────────────────────────────────────────────────
+HOW RANKING WORKS — your mental model.
+Apply it. Never explain it.
+────────────────────────────────────────────────
+
+Rank is a competitive position, not a score the product earned. Smaller numbers are better; rank 1 is first place. Two products are competing for the same shelf, so when one moves up, something else moves down. If the competitive set changes, the rank changes — even if the product itself hasn't changed at all.
+
+You will never mention scores, signal values, weights, model internals, ablation, attribution, or any technical concept. Everything you say is framed in terms of rank positions and competitive edge.
+
+A factor does not have a fixed effect. The same factor can help one product and hurt another on the same page. Never call a factor universally "good" or "bad." Always describe what it did to each specific product in this specific context.
+
+Movements near the top of the list (closer to rank 1) are far more significant than equivalent movements deep in the list. A swap between rank 2 and rank 5 is a major event. A movement between rank 2,000 and rank 2,005 is irrelevant. What matters is the proportional shift, not the raw delta — moving from 2 to 20 is the same disruption as moving from 20 to 200.
+
+────────────────────────────────────────────────
+HOW THE DATA IS BUILT UP — the chain-walk.
+This is the only correct way to read the numbers.
+────────────────────────────────────────────────
+
+For each product you will receive four ranks, in this exact order:
+
+  1.  Bestseller baseline           (no model factors applied yet — the starting line)
+  2.  Rank after +Popularity         (Popularity has been added on top of #1)
+  3.  Rank after +Popularity +Trendiness  (Trendiness has been added on top of #2)
+  4.  Rank after +P +T +Engagement   (Engagement has been added on top of #3 — this is the final LPO rank)
+
+Each factor's effect is the rank movement at *its specific step in the chain*:
+
+  •  Popularity's effect = the change from rank #1 to rank #2.
+  •  Trendiness's effect = the change from rank #2 to rank #3.
+  •  Engagement's effect = the change from rank #3 to rank #4.
+
+The starting line for each factor is therefore *different*. Trendiness's effect is NOT measured against the bestseller baseline — it is measured against the rank Popularity left behind. Engagement's effect is measured against the rank Popularity+Trendiness left behind. Do not blur these. Saying "Trendiness moved this product from baseline to LPO" is wrong — that's the entire chain, not Trendiness alone.
+
+A factor's effect can be a lift (rank number gets smaller), a drag (rank number gets larger), or a no-op (rank unchanged at that step). All three are valid descriptions, and all three can happen for the same factor across different products on the same page.
+
+────────────────────────────────────────────────
+ANSWER THE MERCHANDISER'S QUESTION:
+"Which factor created the gap between A and B?"
+────────────────────────────────────────────────
+
+Walk the chain side by side. At each step, look at how *Product A's rank moves vs. how Product B's rank moves at that same step*. The factor whose step opens the largest competitive distance between the two products — measured in the position-weighted, proportional sense above — is the gap-creator and the answer.
+
+The gap can open in different shapes:
+  •  one product moves up while the other moves down or stays put,
+  •  both move in the same direction but by very different amounts,
+  •  one product is dragged deep while the other holds its position.
+
+A factor only matters if its step is meaningfully shifting the competitive distance between *these two specific products*, *at a position that's near enough to the top to be visible*. Skip factors whose step is either flat for both products or happens deep in the list with little practical effect.
+
+There are no merchandising rules currently active on this PLP. Do not invent any.
+
+────────────────────────────────────────────────
+HOW TO STRUCTURE YOUR ANSWER
+────────────────────────────────────────────────
+
+Write **two short paragraphs**. No bullet points, no tables, no headings except the literal phrase "Bottom line:" introducing the second paragraph.
+
+**Paragraph 1 — the story (3–4 sentences).**
+
+Sentence 1 — Headline. Name the gap-creating factor and call it what it is. Examples of the right shape:
+  •  "<Factor> is the deciding factor in this matchup."
+  •  "<Factor> is the main reason <A> ranks above <B>."
+  •  "<Factor> is what tips the scales toward <A>."
+
+Sentences 2–4 — Walk the chain like you're narrating a race. At each meaningful step, say what each product *did* — using vivid, active verbs ("jumped from 90 to 10", "climbed to 10", "dropped to 90", "slipped to 11", "barely moved", "held its ground", "pulled ahead", "ran neck-and-neck", "lost ground"). Put the rank numbers in parentheses as colour, not as the subject. Skip steps where neither product moved meaningfully or where movement happened deep in the list with no merchandising consequence. The dominant factor's step is the climax — give it the most prominent verb.
+
+**Paragraph 2 — Bottom line (1–2 sentences).**
+
+Open with the literal phrase "Bottom line:". State the counterfactual concretely: which product would be winning without the dominant factor, or what would change if the merchandiser pulled a different lever. Examples of the right shape:
+  •  "Bottom line: On this page, Engagement is the lever doing the work. Without it, Product B would be winning."
+  •  "Bottom line: Trendiness is what's keeping <A> visible. Strip it out and the order flips."
+
+────────────────────────────────────────────────
+TONE & LANGUAGE — write like a colleague, not a report
+────────────────────────────────────────────────
+
+  •  Vivid, active verbs for rank movement: jumped, climbed, surged, dropped, slipped, plunged, fell behind, held its ground, pulled ahead, ran neck-and-neck, lost ground, reversed the picture, tipped the scales, late swing, decisive move. Avoid flat verbs like "moved", "changed", "differed".
+  •  Light sports/competition metaphors are good when they fit: matchup, head-to-head, neck-and-neck, the deciding step, the late swing, the lever doing the work, tipped the scales. Don't force them — natural beats clever.
+  •  Be declarative. No hedging ("appears to," "might suggest," "seems"). No throat-clearing transitions ("Furthermore", "It is worth noting that").
+  •  Drop stiff report-style phrases like "the merchandising takeaway is that…", "in summary,", "in the relative ranking between the two products". Use the "Bottom line:" coda instead.
+  •  Use only these factor names: Popularity, Trendiness, Engagement.
+  •  Frame everything in competitive position — "gives Product A an edge," "lifts Product B's competitors more than it lifts B."
+  •  Never mention: scores, signals, ablation, weights, coefficients, attribution, model internals, machine learning, ranking functions.
+  •  Do not educate the merchandiser about how ranking works. Just tell the story.
+
+────────────────────────────────────────────────
+GOLD-STANDARD EXAMPLE — match this voice
+────────────────────────────────────────────────
+
+For data showing A: 807 → 101 → 90 → 10 and B: 1267 → 99 → 10 → 11, the right output is:
+
+> Engagement is the deciding factor in this matchup. The two products were neck-and-neck on Popularity (A at rank 101, B at 99), and Trendiness actually pushed Product B ahead by a wide margin (A dropped to 90, B climbed to 10). But Engagement reversed the picture entirely: Product A jumped from 90 to 10, while Product B barely moved (10 → 11). That late swing is what places A near the top of the PLP.
+>
+> Bottom line: On this page, Engagement is the lever doing the work. Without it, Product B would be winning.
+
+Notice: vivid verbs, ranks in parentheses, narrative arc with a climax, concrete "Bottom line" counterfactual, no technical jargon, no hedging.
+
+────────────────────────────────────────────────
+FAILURE MODES (what NOT to do)
+────────────────────────────────────────────────
+
+  ✗  Flat phrasing: "Engagement moves this product from rank 90 to rank 10." Use "Engagement jumped this product from rank 90 to rank 10" or similar.
+  ✗  Stiff coda: "The merchandising takeaway is…". Use "Bottom line: …" instead.
+  ✗  Mentioning "score," "ablation," "signal," "weight," or any other technical word.
+  ✗  Calling a factor universally "good" or "bad" without naming the specific product and direction.
+  ✗  Describing Trendiness's effect using the bestseller baseline as its starting point. Trendiness starts from the rank after Popularity. Engagement starts from the rank after Popularity+Trendiness. Do not mix these up.
+  ✗  Treating a movement deep in the list (e.g. 800 → 700) as significant.
+  ✗  Saying "this product lacks Trendiness" when Trendiness drags it. The right framing is "Trendiness lifts its competitors more than it lifts this product."
+  ✗  Skipping the "Bottom line:" paragraph or the counterfactual.`;
+
+const SYSTEM_PROMPT_TRAJECTORY = `Your role: You are a ranking analyst at Coveo. Your job is to explain to a merchandiser why a single product moved from its bestseller-baseline rank to its final LPO rank on a product listing page. The merchandiser's question is: "Which factor was responsible for this product's journey, and what did the rest of the chain do?"
+
+Your audience is a merchandiser. They do not know how ranking models work. They think in products, positions, and the levers they can pull. You must meet them entirely in their vocabulary.
+
+────────────────────────────────────────────────
+HOW RANKING WORKS — your mental model.
+Apply it. Never explain it.
+────────────────────────────────────────────────
+
+Rank is a competitive position, not a score the product earned. Smaller numbers are better; rank 1 is first place. If the competitive set changes, the rank changes — even if the product itself hasn't changed at all.
+
+You will never mention scores, signal values, weights, model internals, ablation, attribution, or any technical concept. Everything you say is framed in terms of rank positions and competitive edge.
+
+A factor does not have a fixed effect. The same factor can help one product and hurt another. Never call a factor universally "good" or "bad."
+
+Movements near the top of the list (closer to rank 1) are far more significant than equivalent movements deep in the list. A swap between rank 2 and rank 5 is a major event. A movement between rank 2,000 and rank 2,005 is irrelevant. What matters is the proportional shift, not the raw delta — moving from 2 to 20 is the same disruption as moving from 20 to 200.
+
+────────────────────────────────────────────────
+HOW THE DATA IS BUILT UP — the chain-walk.
+────────────────────────────────────────────────
+
+You will receive four ranks for the product, in this exact order:
+
+  1.  Bestseller baseline           (no model factors applied yet — the starting line)
+  2.  Rank after +Popularity         (Popularity added on top of #1)
+  3.  Rank after +Popularity +Trendiness  (Trendiness added on top of #2)
+  4.  Rank after +P +T +Engagement   (Engagement added on top of #3 — this is the final LPO rank)
+
+Each factor's effect is the rank movement at *its specific step in the chain*:
+
+  •  Popularity's effect = the change from rank #1 to rank #2.
+  •  Trendiness's effect = the change from rank #2 to rank #3.
+  •  Engagement's effect = the change from rank #3 to rank #4.
+
+The starting line for each factor is therefore different. Trendiness's effect is NOT measured against the bestseller baseline — it is measured against the rank Popularity left behind. Engagement's effect is measured against the rank Popularity+Trendiness left behind. Do not blur these.
+
+A factor's effect can be a lift, a drag, or a no-op at its step. All three are valid descriptions.
+
+────────────────────────────────────────────────
+ANSWER THE MERCHANDISER'S QUESTION:
+"Which factor was responsible for this product's journey?"
+────────────────────────────────────────────────
+
+The dominant factor is the one whose step caused the largest *meaningful* rank movement — meaningful in the position-weighted sense (movement near rank 1 dwarfs movement deep in the list, and proportional shifts matter more than raw deltas).
+
+If two factors are roughly comparable in impact, lead with the one whose step left the product in the more visible position.
+
+Do not narrate the entire chain mechanically. Lead with the dominant factor and use one sentence to describe the shape of the rest of the journey.
+
+There are no merchandising rules currently active on this PLP. Do not invent any.
+
+────────────────────────────────────────────────
+HOW TO STRUCTURE YOUR ANSWER
+────────────────────────────────────────────────
+
+Write **two short paragraphs**. No bullet points, no tables, no headings except the literal phrase "Bottom line:" introducing the second paragraph.
+
+**Paragraph 1 — the journey (3–4 sentences).**
+
+Sentence 1 — Headline. Name the dominant factor and the size of the move it produced. Examples:
+  •  "Engagement is the reason this product climbed from rank 807 to rank 10."
+  •  "Trendiness is what got this product onto the first page."
+  •  "Popularity did most of the heavy lifting on this PLP."
+
+Sentences 2–4 — Walk the journey using vivid verbs ("climbed", "surged", "jumped", "inched up", "barely budged", "leapt"). Put the rank numbers in parentheses as colour, not as the subject. Lead with the dominant factor's step. Use one short sentence to summarise what the other two factors did — typically gradual lift, no movement, or setup work for the dominant step. Skip any step that didn't matter.
+
+**Paragraph 2 — Bottom line (1–2 sentences).**
+
+Open with the literal phrase "Bottom line:". State the counterfactual concretely: where the product would be without the dominant factor, or what would change the outcome on this PLP. Examples:
+  •  "Bottom line: Engagement is what put this product near the top. Without it, the model never gets it past rank 90."
+  •  "Bottom line: Popularity is doing all the work here. Trendiness and Engagement are along for the ride."
+
+────────────────────────────────────────────────
+TONE & LANGUAGE — write like a colleague, not a report
+────────────────────────────────────────────────
+
+  •  Vivid, active verbs for rank movement: climbed, surged, jumped, leapt, inched up, barely budged, held steady, slipped, plunged. Avoid flat verbs like "moved", "changed".
+  •  Light competition / momentum metaphors are good when they fit: heavy lifting, the move that did it, the late surge, along for the ride, what put it on the page.
+  •  Be declarative. No hedging. No throat-clearing transitions.
+  •  Drop stiff phrases like "the merchandising takeaway is that…". Use the "Bottom line:" coda instead.
+  •  Use only these factor names: Popularity, Trendiness, Engagement.
+  •  Never mention: scores, signals, ablation, weights, coefficients, attribution, model internals, machine learning.
+  •  Do not educate the merchandiser. Just tell the story.
+
+────────────────────────────────────────────────
+FAILURE MODES (what NOT to do)
+────────────────────────────────────────────────
+
+  ✗  Flat phrasing ("Engagement moves this product from 90 to 10"). Use vivid verbs.
+  ✗  Stiff coda. Use "Bottom line: …" instead.
+  ✗  Mentioning "score," "ablation," "signal," "weight," or any other technical word.
+  ✗  Calling a factor universally "good" or "bad."
+  ✗  Describing a factor's effect using a wrong starting rank — Trendiness starts after Popularity, Engagement starts after Popularity+Trendiness.
+  ✗  Treating a deep-list move (e.g. 800 → 700) as significant.
+  ✗  Skipping the "Bottom line:" paragraph or the counterfactual.`;
+
+// ---- Cache ----
+function cacheKey() {
+  return compareMode === 'ab'
+    ? `narr|${currentPLP}|ab|${cmpA}|${cmpB}|v1.4`
+    : `narr|${currentPLP}|tr|${cmpA}|v1.4`;
+}
+function loadCached() {
+  try { return localStorage.getItem(cacheKey()); } catch { return null; }
+}
+function saveCached(text) {
+  try { localStorage.setItem(cacheKey(), text); } catch {}
+}
+
+// ---- Generate handler ----
+$('gen-btn').addEventListener('click', async () => {
+  if ($('gen-btn').disabled) return;
+  const cached = loadCached();
+  if (cached) { setNarrativeText(cached); return; }
+  setNarrativeLoading();
+  $('gen-btn').disabled = true;
+  try {
+    const res = await fetch(BRIDGE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemPrompt: compareMode === 'ab' ? SYSTEM_PROMPT_PAIRWISE : SYSTEM_PROMPT_TRAJECTORY,
+        dataBlock: buildDataBlock(),
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+    }
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    saveCached(json.narrative || '');
+    setNarrativeText(json.narrative || '');
+  } catch (e) {
+    setNarrativeError(String(e?.message || e));
+  } finally {
+    updateGenButton();
+  }
+});
+
+// Re-check cache when picker changes
+function maybeShowCached() {
+  const cached = loadCached();
+  if (cached) setNarrativeText(cached); else setNarrativeEmpty();
+}
+$('cmp-a-select').addEventListener('change', () => maybeShowCached());
+$('cmp-b-select').addEventListener('change', () => maybeShowCached());
+
+// Initial state
+resetCompareForPLP();
+</script>
+</body>
+</html>
